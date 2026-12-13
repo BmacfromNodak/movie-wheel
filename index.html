@@ -216,7 +216,7 @@ li .t~button:first-of-type,li .t~.tag{margin-left:auto}
 {
 const $=s=>document.querySelector(s);
 // Your Google Apps Script web app link (ends in /exec). If you ever make a brand-new deployment, paste its link here.
-const API='https://script.google.com/macros/s/AKfycbyAHRLh-Sc4NeY-bWrk1TXFDHows36UflbJ7xi9Xd2BfsZ-d8tUs3IlzMKamOhwG7Sy/exec';
+const API='https://script.google.com/macros/s/AKfycbyAHRLh-Sc4NeY-bWrk1TXFDHows36UflbJ7xi9Xd2BfsZ-d8tJs3IIzMKamOhwG7Sy/exec';
 let S={movies:[],watched:[]},loaded=false;
 const famFromHash=()=>{const m=location.hash.match(/^#w-([a-z0-9]{6,30})$/);return m?m[1]:''};
 let FAM=famFromHash();if(!FAM){try{FAM=localStorage.getItem('mw-fam')||''}catch(e){}}
