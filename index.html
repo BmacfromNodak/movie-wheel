@@ -73,7 +73,7 @@ main{max-width:1680px;margin:0 auto;padding:30px 20px 48px;display:grid;gap:28px
 <div class="panel">
 <div class="filt">
 <div class="grp" id="fk" role="group" aria-label="Movies or shows"><button class="chip" data-v="both">Both</button><button class="chip" data-v="m">Movies</button><button class="chip" data-v="t">Shows</button></div>
-<div class="grp" role="group" aria-label="Streaming"><b>Streaming</b><button class="chip" id="freeb" aria-pressed="false">Free on our services only</button></div>
+<div class="grp" role="group" aria-label="Streaming"><b>Streaming</b><button class="chip" id="freeb" aria-pressed="false">Only our services</button><button class="chip" id="svcb" type="button">Our services</button></div>
 <div class="grp" id="fl" role="group" aria-label="Time limit"><b>Time we have <span style="font-weight:400;color:var(--mut)">(credits not counted)</span></b><button class="chip" data-v="0">Any</button><button class="chip" data-v="30">30 min</button><button class="chip" data-v="60">1 hr</button><button class="chip" data-v="90">90 min</button><button class="chip" data-v="120">2 hrs</button><input id="flc" type="number" min="1" max="600" inputmode="numeric" placeholder="Other min" aria-label="Custom time limit in minutes" style="width:170px;min-height:40px;border-radius:999px;padding:6px 14px"></div>
 <div class="grp" id="fb" role="group" aria-label="Picked by"></div>
 </div><div class="left" id="left"></div><p class="hint" style="margin:-6px 0 0;text-align:center">Time limits leave out end credits.</p>
@@ -113,16 +113,22 @@ li .t~button:first-of-type,li .t~.tag{margin-left:auto}
 .chips{display:flex;flex-wrap:wrap;gap:8px;margin:0 0 12px}
 .chip{min-height:40px;padding:0 14px;border-radius:999px;background:var(--deep);color:var(--ink);border:2px solid var(--line);font-size:14px}
 .chip[aria-pressed=true]{background:var(--gold);color:#3a2a00;border-color:var(--gold)}
-.fav{max-height:440px;overflow-y:auto;padding-right:4px}
+.fav{max-height:min(560px,70vh);overflow-y:auto;padding-right:4px;scrollbar-color:var(--gold) transparent}
+.favbox{position:relative}
+.favmore{position:absolute;left:0;right:8px;bottom:0;padding:34px 0 6px;text-align:center;font-size:13px;font-weight:800;color:var(--gold);background:linear-gradient(rgba(17,70,52,0),var(--card) 65%);pointer-events:none}
+.favmore[hidden]{display:none}
+@media(max-width:1099px){.fav{max-height:none;overflow:visible;padding-right:0}.favmore{display:none}}
+@media(max-width:600px){.t{flex-basis:150px}}
 .fav .add1{background:var(--red);color:var(--snow)}
 .fav .tag{flex:none;font-size:13px;font-weight:800;color:var(--mut);padding:0 6px}
 .n{flex:none;width:2ch;text-align:right;color:var(--gold);font-weight:800}
 </style>
+<div class="card"><h2>On the wheel <small id="nOn"></small></h2><ul id="on"></ul></div>
 <div class="card">
 <h2>Holiday favorites <small>102 to choose from</small></h2>
 <div class="chips" id="chips"><button class="chip" data-f="all" aria-pressed="true">All</button><button class="chip" data-f="fam" aria-pressed="false">Family friendly</button><button class="chip" data-f="mov" aria-pressed="false">Movies</button><button class="chip" data-f="tv" aria-pressed="false">Shows</button><button class="chip" data-f="short" aria-pressed="false">Under 30 min</button><button class="chip" data-f="free" aria-pressed="false">Free for us</button></div>
 <div class="f"><input id="q" type="search" placeholder="Search the list" aria-label="Search the list"></div>
-<ul class="fav" id="fav"></ul>
+<div class="favbox"><ul class="fav" id="fav"></ul><div class="favmore" id="favmore" aria-hidden="true">Scroll for more</div></div>
 </div>
 <style>
 .addc summary{list-style:none;cursor:pointer;display:flex;align-items:center;justify-content:space-between;gap:12px;min-height:44px}
@@ -145,7 +151,6 @@ li .t~button:first-of-type,li .t~.tag{margin-left:auto}
 <button class="add" type="submit">Add to the wheel</button>
 </form>
 </details>
-<div class="card"><h2>On the wheel <small id="nOn"></small></h2><ul id="on"></ul></div>
 <div class="card"><h2>Already watched <small id="nDone"></small></h2><ul id="done"></ul></div>
 <p class="status" id="st"></p>
 </aside>
@@ -199,11 +204,22 @@ li .t~button:first-of-type,li .t~.tag{margin-left:auto}
 <p id="setp"></p>
 <div id="setshare" hidden style="margin-bottom:14px"><label for="setlink">Your family's private link</label><div style="display:flex;gap:8px"><input id="setlink" readonly><button class="add1" id="setcopy" type="button" style="flex:none">Copy</button></div></div>
 <div id="setn" style="display:grid;gap:8px;margin-bottom:10px"></div>
-<button class="ghost" id="setadd" type="button" style="margin:0 0 12px">Add another person</button>
+<button class="ghost" id="setadd" type="button" style="margin:0 0 14px">Add another person</button>
+<label id="setsl" style="margin-top:4px">Streaming services you have</label>
+<div class="chips" id="sets" role="group" aria-labelledby="setsl" style="margin-bottom:14px"></div>
 <button class="add1" id="setgo" type="button" style="width:100%">Create our wheel</button>
 <p class="hint" id="setmsg" role="status" style="margin:10px 0 0"></p>
 <button class="ghost" id="setclose" type="button" hidden>Close</button>
 <button class="ghost" id="setnew" type="button" hidden style="border:0;text-decoration:underline;color:var(--mut)">Start a new wheel instead</button>
+</div>
+</div>
+<div class="ov" id="svcov" hidden role="dialog" aria-modal="true" aria-labelledby="svch">
+<div class="ask">
+<h2 id="svch">Our streaming services</h2>
+<p>Tap each service your family has. "Only our services" spins just the picks you can watch on these.</p>
+<div class="chips" id="svcn"></div>
+<button class="add1" id="svcd" type="button" style="width:100%">Save</button>
+<button class="ghost" id="svcc" type="button">Cancel</button>
 </div>
 </div>
 <div class="ov" id="wov" hidden role="dialog" aria-modal="true" aria-labelledby="wh">
@@ -233,15 +249,16 @@ let rot=0,spinning=false,picked=null,fk='both',fl=0,fb=[];const cred=true;
 const credOf=m=>!m.len?0:m.k==='t'?(m.len<=30?1:2):(m.len>=75?8:4);
 const eff=m=>m.len?m.len-(cred?credOf(m):0):0;
 try{fk=localStorage.getItem('mw-fk')||'both';fl=+(localStorage.getItem('mw-fl')||0);fb=JSON.parse(localStorage.getItem('mw-fb')||'[]');if(!Array.isArray(fb))fb=[]}catch(e){fb=[]}
-const SV=[['amz','Prime Video'],['hulu','Hulu'],['max','HBO Max'],['nf','Netflix'],['dis','Disney+'],['para','Paramount+']];
+const SV=[['amz','Prime Video'],['hulu','Hulu'],['max','HBO Max'],['nf','Netflix'],['dis','Disney+'],['para','Paramount+'],['pea','Peacock'],['apl','Apple TV+']];
+let MY=[];
 const SVN=Object.fromEntries(SV);
-const WHERE={"Elf": "amz max", "Home Alone": "dis", "Home Alone 2: Lost in New York": "dis hulu", "It's a Wonderful Life": "amz para", "National Lampoon's Christmas Vacation": "max hulu", "A Christmas Story": "max hulu", "The Polar Express": "max hulu", "Miracle on 34th Street": "amz", "The Grinch": "nf", "The Muppet Christmas Carol": "dis", "Klaus": "nf", "The Santa Clause": "dis", "Love Actually": "nf", "Die Hard": "amz hulu", "The Nightmare Before Christmas": "dis", "Jingle All the Way": "amz dis hulu", "Scrooged": "amz para", "White Christmas": "amz para", "The Holiday": "hulu", "Four Christmases": "max hulu", "Fred Claus": "hulu", "Last Christmas": "hulu", "The Christmas Chronicles": "nf", "Noelle": "dis", "Gremlins": "max", "Christmas with the Kranks": "max", "A Christmas Carol": "amz dis", "Holiday Inn": "amz", "The Family Stone": "amz hulu", "Jack Frost": "hulu", "Violent Night": "nf", "Mickey's Once Upon a Christmas": "dis", "Frosty the Snowman": "hulu para", "Santa Claus Is Comin' to Town": "hulu para", "Prep and Landing": "dis", "Olaf's Frozen Adventure": "dis", "Bluey: Verandah Santa": "dis", "Friends: The One with the Holiday Armadillo": "max", "The Santa Clause 2": "dis hulu", "The Santa Clause 3: The Escape Clause": "dis hulu", "Miracle on 34th Street (1994)": "dis hulu", "A Christmas Carol (1984)": "para", "Bad Santa": "amz para max", "Christmas in Connecticut": "amz", "Ernest Saves Christmas": "para", "Deck the Halls": "nf", "Surviving Christmas": "amz para", "While You Were Sleeping": "dis", "A Bad Moms Christmas": "hulu", "Krampus": "amz", "Happiest Season": "hulu", "Single All the Way": "nf", "Jingle Jangle: A Christmas Journey": "nf", "The Princess Switch": "nf", "A Christmas Prince": "nf", "The Man Who Invented Christmas": "max", "Last Holiday": "para", "The Christmas Chronicles 2": "nf", "Meet Me in St. Louis": "max", "The Shop Around the Corner": "max", "Mickey's Christmas Carol": "dis", "The Little Drummer Boy": "para", "A Garfield Christmas": "para", "The Simpsons: Simpsons Roasting on an Open Fire": "dis", "Toy Story That Time Forgot": "dis", "8-Bit Christmas": "max hulu"};
+const WHERE={"How the Grinch Stole Christmas":"pea","The Holdovers":"pea","Arthur Christmas":"pea","The Office: Christmas Party":"pea","A Charlie Brown Christmas":"apl","Spirited":"apl","Elf": "amz max", "Home Alone": "dis", "Home Alone 2: Lost in New York": "dis hulu", "It's a Wonderful Life": "amz para", "National Lampoon's Christmas Vacation": "max hulu", "A Christmas Story": "max hulu", "The Polar Express": "max hulu", "Miracle on 34th Street": "amz", "The Grinch": "nf", "The Muppet Christmas Carol": "dis", "Klaus": "nf", "The Santa Clause": "dis", "Love Actually": "nf", "Die Hard": "amz hulu", "The Nightmare Before Christmas": "dis", "Jingle All the Way": "amz dis hulu", "Scrooged": "amz para", "White Christmas": "amz para", "The Holiday": "hulu", "Four Christmases": "max hulu", "Fred Claus": "hulu", "Last Christmas": "hulu", "The Christmas Chronicles": "nf", "Noelle": "dis", "Gremlins": "max", "Christmas with the Kranks": "max", "A Christmas Carol": "amz dis", "Holiday Inn": "amz", "The Family Stone": "amz hulu", "Jack Frost": "hulu", "Violent Night": "nf", "Mickey's Once Upon a Christmas": "dis", "Frosty the Snowman": "hulu para", "Santa Claus Is Comin' to Town": "hulu para", "Prep and Landing": "dis", "Olaf's Frozen Adventure": "dis", "Bluey: Verandah Santa": "dis", "Friends: The One with the Holiday Armadillo": "max", "The Santa Clause 2": "dis hulu", "The Santa Clause 3: The Escape Clause": "dis hulu", "Miracle on 34th Street (1994)": "dis hulu", "A Christmas Carol (1984)": "para", "Bad Santa": "amz para max", "Christmas in Connecticut": "amz", "Ernest Saves Christmas": "para", "Deck the Halls": "nf", "Surviving Christmas": "amz para", "While You Were Sleeping": "dis", "A Bad Moms Christmas": "hulu", "Krampus": "amz", "Happiest Season": "hulu", "Single All the Way": "nf", "Jingle Jangle: A Christmas Journey": "nf", "The Princess Switch": "nf", "A Christmas Prince": "nf", "The Man Who Invented Christmas": "max", "Last Holiday": "para", "The Christmas Chronicles 2": "nf", "Meet Me in St. Louis": "max", "The Shop Around the Corner": "max", "Mickey's Christmas Carol": "dis", "The Little Drummer Boy": "para", "A Garfield Christmas": "para", "The Simpsons: Simpsons Roasting on an Open Fire": "dis", "Toy Story That Time Forgot": "dis", "8-Bit Christmas": "max hulu"};
 let free=false;try{free=localStorage.getItem('mw-free')==='1'}catch(e){}
 const svc=m=>(m.w&&m.w.length?m.w:(WHERE[m.t]||'').split(' ')).filter(c=>SVN[c]);
 const svcTxt=w=>w.map(c=>SVN[c]).join(', ');
 const backers=m=>[...new Set([m.by].concat(m.votes||[]).filter(Boolean))];
 const wOf=m=>Math.min(2,1+.5*Math.max(0,backers(m).length-1));
-const fits=m=>(fk==='both'||m.k===fk)&&(!fl||(m.len&&eff(m)<=fl))&&(!fb.length||fb.some(p=>backers(m).includes(p)))&&(!free||svc(m).length>0);
+const fits=m=>(fk==='both'||m.k===fk)&&(!fl||(m.len&&eff(m)<=fl))&&(!fb.length||fb.some(p=>backers(m).includes(p)))&&(!free||svc(m).some(c=>MY.includes(c)));
 const spans=P=>{const W=P.reduce((a,m)=>a+wOf(m),0);let c=0;return P.map(m=>{const s0=c/W*Math.PI*2;c+=wOf(m);return [s0,c/W*Math.PI*2]})};
 const pool=()=>S.movies.filter(fits);
 const fmt=n=>n?(n<60?n+' min':Math.floor(n/60)+' hr'+(n%60?' '+n%60+' min':'')):'';
@@ -303,7 +320,7 @@ function spin(){
 }
 function setBusy(){const off=spinning||!pool().length;$('#go').disabled=off;$('#hub').disabled=off}
 
-function show(m){picked=m;$('#rt').textContent=m.t;$('#rb').textContent=[backers(m).length?'Picked by '+backers(m).join(', '):'',cred&&m.len?'about '+fmt(eff(m))+' without credits':fmt(m.len),svc(m).length?'Free on '+svcTxt(svc(m)):''].filter(Boolean).join(' · ');$('#ov').hidden=false;ding();$('#rw').focus()}
+function show(m){picked=m;$('#rt').textContent=m.t;$('#rb').textContent=[backers(m).length?'Picked by '+backers(m).join(', '):'',cred&&m.len?'about '+fmt(eff(m))+' without credits':fmt(m.len),svc(m).length?'On '+svcTxt(svc(m)):''].filter(Boolean).join(' · ');$('#ov').hidden=false;ding();$('#rw').focus()}
 function hide(){$('#ov').hidden=true;picked=null}
 
 function render(){
@@ -311,9 +328,9 @@ function render(){
   for(const [g,v] of [['#fk',fk],['#fl',String(fl)]])for(const c of $(g).querySelectorAll('.chip'))c.setAttribute('aria-pressed',c.dataset.v===v);
   const flc=$('#flc'),cust=fl&&![30,60,90,120].includes(fl);if(document.activeElement!==flc)flc.value=cust?fl:'';flc.style.borderColor=cust?'var(--gold)':'';
   $('#left').innerHTML=!n?'The wheel is empty. Add some picks.':(pn===n?'<b>'+n+'</b> '+(n===1?'pick':'picks')+' on the wheel':'<b>'+pn+'</b> of '+n+' picks fit tonight')+(noLen?'<br>'+noLen+' with no length set are left out':'');
-  $('#freeb').setAttribute('aria-pressed',free);
+  $('#freeb').setAttribute('aria-pressed',free);$('#svcb').textContent=MY.length?'Our services ('+MY.length+')':'Pick our services';
   $('#nOn').textContent=n?'('+n+')':'';$('#nDone').textContent=S.watched.length?'('+S.watched.length+')':'';
-  $('#on').innerHTML=n?S.movies.map(m=>{const pi=P.indexOf(m);return '<li><span class="dot" style="background:'+(pi>-1?colOf(pi,pn)[0]:'transparent;border:2px solid var(--line)')+'"></span><div class="t">'+esc(m.t)+'<span>'+esc([backers(m).join(', '),m.k==='t'?'Show':m.k==='m'?'Movie':'',fmt(m.len),svc(m).length?'Free on '+svcTxt(svc(m)):''].filter(Boolean).join(' · '))+(backers(m).length>1?' <b style="color:var(--gold)">'+backers(m).length+' votes</b>':'')+'</span>'+(m.by?'<button class="sm ghost" style="margin-top:4px;min-height:36px" data-v="'+esc(m.id)+'">Me too</button> <button class="sm ghost" style="margin-top:4px;min-height:36px" data-wh="'+esc(m.id)+'">Where?</button>':'<button class="sm ghost" style="margin-top:4px;min-height:36px" data-n="'+esc(m.id)+'">Who added this?</button>')+'</div><button class="sm ok" data-w="'+esc(m.id)+'">Watched</button><button class="sm x" data-r="'+esc(m.id)+'" aria-label="Remove '+esc(m.t)+' from the wheel">Remove</button></li>'}).join(''):'<li><p class="empty">Nothing here yet.</p></li>';
+  $('#on').innerHTML=n?S.movies.map(m=>{const pi=P.indexOf(m);return '<li><span class="dot" style="background:'+(pi>-1?colOf(pi,pn)[0]:'transparent;border:2px solid var(--line)')+'"></span><div class="t">'+esc(m.t)+'<span>'+esc([backers(m).join(', '),m.k==='t'?'Show':m.k==='m'?'Movie':'',fmt(m.len),svc(m).length?'On '+svcTxt(svc(m)):''].filter(Boolean).join(' · '))+(backers(m).length>1?' <b style="color:var(--gold)">'+backers(m).length+' votes</b>':'')+'</span>'+(m.by?'<button class="sm ghost" style="margin-top:4px;min-height:36px" data-v="'+esc(m.id)+'">Me too</button> <button class="sm ghost" style="margin-top:4px;min-height:36px" data-wh="'+esc(m.id)+'">Where?</button>':'<button class="sm ghost" style="margin-top:4px;min-height:36px" data-n="'+esc(m.id)+'">Who added this?</button>')+'</div><button class="sm ok" data-w="'+esc(m.id)+'">Watched</button><button class="sm x" data-r="'+esc(m.id)+'" aria-label="Remove '+esc(m.t)+' from the wheel">Remove</button></li>'}).join(''):'<li><p class="empty">Nothing here yet.</p></li>';
   $('#done').innerHTML=S.watched.length?S.watched.slice().reverse().map(m=>'<li class="done"><div class="t">'+esc(m.t)+'<span>'+esc([backers(m).join(', '),m.d].filter(Boolean).join(' · '))+'</span></div><button class="sm ghost" data-b="'+esc(m.id)+'">Put back</button></li>').join(''):'<li><p class="empty">Nothing watched yet.</p></li>';
   $('#fb').innerHTML='<b>Picked by</b><button class="chip" data-b="" aria-pressed="'+!fb.length+'">Everyone</button>'+knownNames().map(p=>'<button class="chip" data-b="'+esc(p)+'" aria-pressed="'+fb.includes(p)+'">'+esc(p)+'</button>').join('');
   $('#whoc').innerHTML=PEOPLE.map(p=>'<button class="chip" type="button" data-p="'+esc(p)+'" aria-pressed="'+(p===who)+'">'+esc(p)+'</button>').join('');
@@ -354,12 +371,14 @@ const FAV=[
 ['Jack Frost (1979 special)',1979,'t',1,49],["Rudolph's Shiny New Year",1976,'t',1,48],["'Twas the Night Before Christmas",1974,'t',1,25],["Frosty's Winter Wonderland",1976,'t',1,25],['A Garfield Christmas',1987,'t',1,24],
 ["Emmet Otter's Jug-Band Christmas",1977,'t',1,48],['The Simpsons: Simpsons Roasting on an Open Fire',1989,'t',1,23],['Seinfeld: The Strike',1997,'t',0,22],['Toy Story That Time Forgot',2014,'t',1,22],["Elf: Buddy's Musical Christmas",2014,'t',1,44],['8-Bit Christmas',2021,'m',1,97],['The Holdovers',2023,'m',0,133]];
 let ff='all',fq='';
-function renderFav(){
+const favEnd=()=>{const f=$('#fav');$('#favmore').hidden=f.scrollHeight-f.scrollTop-f.clientHeight<12};
+$('#fav').addEventListener('scroll',favEnd,{passive:true});addEventListener('resize',favEnd);
+function renderFav(){requestAnimationFrame(favEnd);
   const on=new Set(S.movies.map(m=>m.t.toLowerCase())),dn=new Set(S.watched.map(m=>m.t.toLowerCase()));
-  const rows=FAV.map((f,i)=>[f,i]).filter(([f])=>(ff==='all'||(ff==='fam'&&f[3])||(ff==='mov'&&f[2]==='m')||(ff==='tv'&&f[2]==='t')||(ff==='short'&&f[4]<=30)||(ff==='free'&&svc({t:f[0]}).length>0))&&(!fq||f[0].toLowerCase().includes(fq)));
+  const rows=FAV.map((f,i)=>[f,i]).filter(([f])=>(ff==='all'||(ff==='fam'&&f[3])||(ff==='mov'&&f[2]==='m')||(ff==='tv'&&f[2]==='t')||(ff==='short'&&f[4]<=30)||(ff==='free'&&svc({t:f[0]}).some(c=>MY.includes(c))))&&(!fq||f[0].toLowerCase().includes(fq)));
   $('#fav').innerHTML=rows.length?rows.map(([f,i])=>{const k=f[0].toLowerCase();
     const btn=on.has(k)?'<button class="sm ghost" data-mt="'+i+'">Me too</button><button class="sm x" data-rm="'+i+'" aria-label="Remove '+esc(f[0])+' from the wheel">Remove</button>':dn.has(k)?'<span class="tag">Watched</span>':'<button class="sm add1" data-a="'+i+'" aria-label="Add '+esc(f[0])+'">Add</button>';
-    return '<li><span class="n">'+(i+1)+'</span><div class="t">'+esc(f[0])+'<span>'+f[1]+' · '+(f[2]==='m'?'Movie':'Show')+' · '+fmt(f[4])+(f[3]?' · Family friendly':' · Older kids and adults')+(svc({t:f[0]}).length?' · Free on '+svcTxt(svc({t:f[0]})):'')+'</span></div>'+btn+'</li>'}).join(''):'<li><p class="empty">No matches.</p></li>';
+    return '<li><span class="n">'+(i+1)+'</span><div class="t">'+esc(f[0])+'<span>'+f[1]+' · '+(f[2]==='m'?'Movie':'Show')+' · '+fmt(f[4])+(f[3]?' · Family friendly':' · Older kids and adults')+(svc({t:f[0]}).length?' · On '+svcTxt(svc({t:f[0]})):'')+'</span></div>'+btn+'</li>'}).join(''):'<li><p class="empty">No matches.</p></li>';
 }
 $('#chips').addEventListener('click',e=>{const b=e.target.closest('.chip');if(!b)return;ff=b.dataset.f;for(const c of $('#chips').children)c.setAttribute('aria-pressed',c===b);renderFav()});
 $('#q').addEventListener('input',e=>{fq=e.target.value.trim().toLowerCase();renderFav()});
@@ -439,14 +458,17 @@ $('#flc').addEventListener('blur',render);
 
 for(const m of S.movies.concat(S.watched)){if(!m.k){const f=FAV.find(x=>x[0].toLowerCase()===m.t.toLowerCase());m.k=f?f[2]:'m';if(!m.len&&f)m.len=f[4]}}
 function setS(res){if(!res||res.error==='nofamily'){try{localStorage.removeItem('mw-fam')}catch(e){}FAM='';openSetup('new',"That wheel link doesn't work. Start a new wheel for your family below.");return false}
-  if(res.error)return false;S={movies:res.movies||[],watched:res.watched||[]};PEOPLE=res.names||[];
+  if(res.error)return false;S={movies:res.movies||[],watched:res.watched||[]};PEOPLE=res.names||[];MY=Array.isArray(res.svc)?res.svc.filter(c=>SVN[c]):[];
   if(!PEOPLE.includes(who)){who='';try{const w=localStorage.getItem('mw-who-'+FAM);if(PEOPLE.includes(w))who=w}catch(e){}}return true}
 $('#whoc').addEventListener('click',e=>{const b=e.target.closest('[data-p]');if(b)try{localStorage.setItem('mw-who-'+FAM,b.dataset.p)}catch(x){}});
 const shareLink=()=>location.origin+location.pathname+'#w-'+FAM;
 function useFam(f){FAM=f;try{localStorage.setItem('mw-fam',f)}catch(e){}if(famFromHash()!==f)history.replaceState(null,'','#w-'+f)}
 const nameRow=v=>'<input class="setname" maxlength="20" autocomplete="off" aria-label="Name" placeholder="A name, like Mom or Kate" value="'+esc(v||'')+'">';
 let setMode='new';
-function openSetup(mode,msg){setMode=mode;const ed=mode!=='new';
+let setSvc=[];
+const renderSetSvc=()=>{$('#sets').innerHTML=SV.map(([c,n])=>'<button class="chip" type="button" data-s="'+c+'" aria-pressed="'+setSvc.includes(c)+'">'+n+'</button>').join('')};
+$('#sets').addEventListener('click',e=>{const b=e.target.closest('[data-s]');if(!b)return;const c=b.dataset.s;setSvc=setSvc.includes(c)?setSvc.filter(x=>x!==c):setSvc.concat(c);b.setAttribute('aria-pressed',setSvc.includes(c))});
+function openSetup(mode,msg){setMode=mode;const ed=mode!=='new';setSvc=ed?MY.slice():[];renderSetSvc();
   $('#seth').textContent=ed?'Family and sharing':"Set up your family's wheel";
   $('#setp').textContent=msg||(ed?'Add someone or change a name. Renaming someone keeps their picks and votes.':"Who's picking movies? Add everyone's name. You'll get a private link to share with them.");
   $('#setn').innerHTML=(ed?PEOPLE.concat(['']):['','','','']).map(nameRow).join('');
@@ -465,10 +487,10 @@ $('#setgo').addEventListener('click',()=>{const raw=[...document.querySelectorAl
   if(!names.length){$('#setmsg').textContent='Add at least one name.';return}
   if(new Set(low).size!==low.length){$('#setmsg').textContent='Each name needs to be different.';return}
   $('#setgo').disabled=true;$('#setmsg').textContent='Saving…';
-  if(setMode==='new'){api({op:'create',names}).then(res=>{if(!res||!res.f)throw 0;useFam(res.f);loaded=true;setS(res);render();
+  if(setMode==='new'){api({op:'create',names,svc:setSvc}).then(res=>{if(!res||!res.f)throw 0;useFam(res.f);loaded=true;setS(res);render();
       openSetup('edit',"Your wheel is ready. Send this link to your family so they can add picks too. Bookmark it so you can find it again.")})
     .catch(()=>{$('#setgo').disabled=false;$('#setmsg').textContent='Something went wrong. Check your connection and try again.'})}
-  else{api({op:'names',names:raw.slice(0,Math.max(PEOPLE.length,raw.length))}).then(res=>{if(setS(res))render();$('#setov').hidden=true;st('Names saved')})
+  else{api({op:'names',names:raw.slice(0,Math.max(PEOPLE.length,raw.length)),svc:setSvc}).then(res=>{if(setS(res))render();$('#setov').hidden=true;st('Names saved')})
     .catch(()=>{$('#setgo').disabled=false;$('#setmsg').textContent='Could not save. Try again.'})}});
 addEventListener('hashchange',()=>{const f=famFromHash();if(f&&f!==FAM){useFam(f);loaded=false;S={movies:[],watched:[]};render();st('Loading picks…');refresh()}});
 $('#whoc').addEventListener('click',e=>{const b=e.target.closest('[data-p]');if(!b)return;who=b.dataset.p;try{localStorage.setItem('mw-who',who)}catch(e){}for(const c of $('#whoc').children)c.setAttribute('aria-pressed',c===b)});
@@ -481,7 +503,14 @@ $('#wn').addEventListener('click',e=>{const b=e.target.closest('[data-s]');if(!b
 $('#wd').addEventListener('click',()=>{$('#wov').hidden=true;const m=S.movies.find(x=>x.id===wFor);wFor=null;if(!m)return;
   const before=svc(m).slice().sort().join(),now=wCur.slice().sort().join();if(before===now)return;m.w=wCur.length?wCur.slice():['none'];call({op:'where',id:m.id,w:m.w},'Updated where to watch '+m.t)});
 $('#wov').addEventListener('click',e=>{if(e.target.id==='wov'){$('#wov').hidden=true;wFor=null}});
-$('#freeb').addEventListener('click',()=>{if(spinning)return;free=!free;try{localStorage.setItem('mw-free',free?'1':'0')}catch(e){}rot=0;render()});
+let svcCur=[],svcTog=false;
+function openSvc(tog){if(!FAM||!loaded)return;svcTog=tog===true;svcCur=MY.slice();$('#svcn').innerHTML=SV.map(([c,n])=>'<button class="chip" type="button" data-s="'+c+'" aria-pressed="'+svcCur.includes(c)+'">'+n+'</button>').join('');$('#svcov').hidden=false;$('#svcn .chip').focus()}
+$('#svcb').addEventListener('click',()=>openSvc(false));
+$('#svcn').addEventListener('click',e=>{const b=e.target.closest('[data-s]');if(!b)return;const c=b.dataset.s;svcCur=svcCur.includes(c)?svcCur.filter(x=>x!==c):svcCur.concat(c);b.setAttribute('aria-pressed',svcCur.includes(c))});
+$('#svcc').addEventListener('click',()=>{$('#svcov').hidden=true});
+$('#svcov').addEventListener('click',e=>{if(e.target.id==='svcov')$('#svcov').hidden=true});
+$('#svcd').addEventListener('click',()=>{$('#svcov').hidden=true;MY=svcCur.slice();if(svcTog&&MY.length&&!free){free=true;try{localStorage.setItem('mw-free','1')}catch(e){}}rot=0;call({op:'services',svc:MY},'Streaming services saved')});
+$('#freeb').addEventListener('click',()=>{if(spinning)return;if(!free&&!MY.length){openSvc(true);return}free=!free;try{localStorage.setItem('mw-free',free?'1':'0')}catch(e){}rot=0;render()});
 renderAddW();
 snd();render();fit();
 if(FAM){useFam(FAM);st('Loading picks…');refresh()}else openSetup('new');
