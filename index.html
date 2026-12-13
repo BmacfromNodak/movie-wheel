@@ -370,17 +370,17 @@ const FAV=[
 ["Mickey's Twice Upon a Christmas",2004,'m',1,68],["Mickey's Christmas Carol",1983,'t',1,26],['Christmas Eve on Sesame Street',1978,'t',1,60],['Nestor, the Long-Eared Christmas Donkey',1977,'t',1,25],['The Little Drummer Boy',1968,'t',1,25],
 ['Jack Frost (1979 special)',1979,'t',1,49],["Rudolph's Shiny New Year",1976,'t',1,48],["'Twas the Night Before Christmas",1974,'t',1,25],["Frosty's Winter Wonderland",1976,'t',1,25],['A Garfield Christmas',1987,'t',1,24],
 ["Emmet Otter's Jug-Band Christmas",1977,'t',1,48],['The Simpsons: Simpsons Roasting on an Open Fire',1989,'t',1,23],['Seinfeld: The Strike',1997,'t',0,22],['Toy Story That Time Forgot',2014,'t',1,22],["Elf: Buddy's Musical Christmas",2014,'t',1,44],['8-Bit Christmas',2021,'m',1,97],['The Holdovers',2023,'m',0,133]];
-let ff='all',fq='';
+let ff=new Set(),fq='';
 const favEnd=()=>{const f=$('#fav');$('#favmore').hidden=f.scrollHeight-f.scrollTop-f.clientHeight<12};
 $('#fav').addEventListener('scroll',favEnd,{passive:true});addEventListener('resize',favEnd);
 function renderFav(){requestAnimationFrame(favEnd);
   const on=new Set(S.movies.map(m=>m.t.toLowerCase())),dn=new Set(S.watched.map(m=>m.t.toLowerCase()));
-  const rows=FAV.map((f,i)=>[f,i]).filter(([f])=>(ff==='all'||(ff==='fam'&&f[3])||(ff==='mov'&&f[2]==='m')||(ff==='tv'&&f[2]==='t')||(ff==='short'&&f[4]<=30)||(ff==='free'&&svc({t:f[0]}).some(c=>MY.includes(c))))&&(!fq||f[0].toLowerCase().includes(fq)));
+  const rows=FAV.map((f,i)=>[f,i]).filter(([f])=>(!ff.has('fam')||f[3])&&(!(ff.has('mov')||ff.has('tv'))||(ff.has('mov')&&f[2]==='m')||(ff.has('tv')&&f[2]==='t'))&&(!ff.has('short')||f[4]<=30)&&(!ff.has('free')||svc({t:f[0]}).some(c=>MY.includes(c)))&&(!fq||f[0].toLowerCase().includes(fq)));
   $('#fav').innerHTML=rows.length?rows.map(([f,i])=>{const k=f[0].toLowerCase();
     const btn=on.has(k)?'<button class="sm ghost" data-mt="'+i+'">Me too</button><button class="sm x" data-rm="'+i+'" aria-label="Remove '+esc(f[0])+' from the wheel">Remove</button>':dn.has(k)?'<span class="tag">Watched</span>':'<button class="sm add1" data-a="'+i+'" aria-label="Add '+esc(f[0])+'">Add</button>';
     return '<li><span class="n">'+(i+1)+'</span><div class="t">'+esc(f[0])+'<span>'+f[1]+' · '+(f[2]==='m'?'Movie':'Show')+' · '+fmt(f[4])+(f[3]?' · Family friendly':' · Older kids and adults')+(svc({t:f[0]}).length?' · On '+svcTxt(svc({t:f[0]})):'')+'</span></div>'+btn+'</li>'}).join(''):'<li><p class="empty">No matches.</p></li>';
 }
-$('#chips').addEventListener('click',e=>{const b=e.target.closest('.chip');if(!b)return;ff=b.dataset.f;for(const c of $('#chips').children)c.setAttribute('aria-pressed',c===b);renderFav()});
+$('#chips').addEventListener('click',e=>{const b=e.target.closest('.chip');if(!b)return;const v=b.dataset.f;if(v==='all')ff.clear();else if(ff.has(v))ff.delete(v);else ff.add(v);for(const c of $('#chips').children)c.setAttribute('aria-pressed',c.dataset.f==='all'?!ff.size:ff.has(c.dataset.f));renderFav()});
 $('#q').addEventListener('input',e=>{fq=e.target.value.trim().toLowerCase();renderFav()});
 $('#fav').addEventListener('click',e=>{const x=e.target.closest('button[data-rm]');if(x&&!spinning){const t=FAV[+x.dataset.rm][0].toLowerCase(),m=S.movies.find(y=>y.t.toLowerCase()===t);if(m)openAsk({remove:m.id,t:m.t});return}
   const mt=e.target.closest('button[data-mt]');if(mt&&!spinning){const t=FAV[+mt.dataset.mt][0].toLowerCase(),m=S.movies.find(x=>x.t.toLowerCase()===t);if(m)openAsk({vote:m.id,t:m.t});return}
