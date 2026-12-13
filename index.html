@@ -73,7 +73,7 @@ main{max-width:1680px;margin:0 auto;padding:30px 20px 48px;display:grid;gap:28px
 <div class="panel">
 <div class="filt">
 <div class="grp" id="fk" role="group" aria-label="Movies or shows"><button class="chip" data-v="both">Both</button><button class="chip" data-v="m">Movies</button><button class="chip" data-v="t">Shows</button></div>
-<div class="grp" role="group" aria-label="Streaming"><b>Streaming</b><button class="chip" id="freeb" aria-pressed="false">Only our services</button><button class="chip" id="svcb" type="button">Our services</button></div>
+<div class="grp" role="group" aria-label="Streaming"><b>Streaming</b><button class="chip" id="svcb" type="button" aria-pressed="false">Any service</button></div>
 <div class="grp" id="fl" role="group" aria-label="Time limit"><b>Time we have <span style="font-weight:400;color:var(--mut)">(credits not counted)</span></b><button class="chip" data-v="0">Any</button><button class="chip" data-v="30">30 min</button><button class="chip" data-v="60">1 hr</button><button class="chip" data-v="90">90 min</button><button class="chip" data-v="120">2 hrs</button><input id="flc" type="number" min="1" max="600" inputmode="numeric" placeholder="Other min" aria-label="Custom time limit in minutes" style="width:170px;min-height:40px;border-radius:999px;padding:6px 14px"></div>
 <div class="grp" id="fb" role="group" aria-label="Picked by"></div>
 </div><div class="left" id="left"></div><p class="hint" style="margin:-6px 0 0;text-align:center">Time limits leave out end credits.</p>
@@ -215,8 +215,9 @@ li .t~button:first-of-type,li .t~.tag{margin-left:auto}
 </div>
 <div class="ov" id="svcov" hidden role="dialog" aria-modal="true" aria-labelledby="svch">
 <div class="ask">
-<h2 id="svch">Our streaming services</h2>
-<p>Tap each service your family has. "Only our services" spins just the picks you can watch on these.</p>
+<h2 id="svch">Streaming</h2>
+<button class="chip" id="svconly" type="button" aria-pressed="false" style="width:100%;min-height:46px;margin:4px 0 14px;font-size:15px"></button>
+<p style="margin-bottom:8px">Services your family has:</p>
 <div class="chips" id="svcn"></div>
 <button class="add1" id="svcd" type="button" style="width:100%">Save</button>
 <button class="ghost" id="svcc" type="button">Cancel</button>
@@ -328,7 +329,7 @@ function render(){
   for(const [g,v] of [['#fk',fk],['#fl',String(fl)]])for(const c of $(g).querySelectorAll('.chip'))c.setAttribute('aria-pressed',c.dataset.v===v);
   const flc=$('#flc'),cust=fl&&![30,60,90,120].includes(fl);if(document.activeElement!==flc)flc.value=cust?fl:'';flc.style.borderColor=cust?'var(--gold)':'';
   $('#left').innerHTML=!n?'The wheel is empty. Add some picks.':(pn===n?'<b>'+n+'</b> '+(n===1?'pick':'picks')+' on the wheel':'<b>'+pn+'</b> of '+n+' picks fit tonight')+(noLen?'<br>'+noLen+' with no length set are left out':'');
-  $('#freeb').setAttribute('aria-pressed',free);$('#svcb').textContent=MY.length?'Our services ('+MY.length+')':'Pick our services';
+  const fon=free&&MY.length>0;$('#svcb').setAttribute('aria-pressed',fon);$('#svcb').textContent=fon?'Our services ('+MY.length+')':'Any service';
   $('#nOn').textContent=n?'('+n+')':'';$('#nDone').textContent=S.watched.length?'('+S.watched.length+')':'';
   $('#on').innerHTML=n?S.movies.map(m=>{const pi=P.indexOf(m);return '<li><span class="dot" style="background:'+(pi>-1?colOf(pi,pn)[0]:'transparent;border:2px solid var(--line)')+'"></span><div class="t">'+esc(m.t)+'<span>'+esc([backers(m).join(', '),m.k==='t'?'Show':m.k==='m'?'Movie':'',fmt(m.len),svc(m).length?'On '+svcTxt(svc(m)):''].filter(Boolean).join(' · '))+(backers(m).length>1?' <b style="color:var(--gold)">'+backers(m).length+' votes</b>':'')+'</span>'+(m.by?'<button class="sm ghost" style="margin-top:4px;min-height:36px" data-v="'+esc(m.id)+'">Me too</button> <button class="sm ghost" style="margin-top:4px;min-height:36px" data-wh="'+esc(m.id)+'">Where?</button>':'<button class="sm ghost" style="margin-top:4px;min-height:36px" data-n="'+esc(m.id)+'">Who added this?</button>')+'</div><button class="sm ok" data-w="'+esc(m.id)+'">Watched</button><button class="sm x" data-r="'+esc(m.id)+'" aria-label="Remove '+esc(m.t)+' from the wheel">Remove</button></li>'}).join(''):'<li><p class="empty">Nothing here yet.</p></li>';
   $('#done').innerHTML=S.watched.length?S.watched.slice().reverse().map(m=>'<li class="done"><div class="t">'+esc(m.t)+'<span>'+esc([backers(m).join(', '),m.d].filter(Boolean).join(' · '))+'</span></div><button class="sm ghost" data-b="'+esc(m.id)+'">Put back</button></li>').join(''):'<li><p class="empty">Nothing watched yet.</p></li>';
@@ -503,14 +504,17 @@ $('#wn').addEventListener('click',e=>{const b=e.target.closest('[data-s]');if(!b
 $('#wd').addEventListener('click',()=>{$('#wov').hidden=true;const m=S.movies.find(x=>x.id===wFor);wFor=null;if(!m)return;
   const before=svc(m).slice().sort().join(),now=wCur.slice().sort().join();if(before===now)return;m.w=wCur.length?wCur.slice():['none'];call({op:'where',id:m.id,w:m.w},'Updated where to watch '+m.t)});
 $('#wov').addEventListener('click',e=>{if(e.target.id==='wov'){$('#wov').hidden=true;wFor=null}});
-let svcCur=[],svcTog=false;
-function openSvc(tog){if(!FAM||!loaded)return;svcTog=tog===true;svcCur=MY.slice();$('#svcn').innerHTML=SV.map(([c,n])=>'<button class="chip" type="button" data-s="'+c+'" aria-pressed="'+svcCur.includes(c)+'">'+n+'</button>').join('');$('#svcov').hidden=false;$('#svcn .chip').focus()}
-$('#svcb').addEventListener('click',()=>openSvc(false));
+let svcCur=[],onlyCur=false;
+const showOnly=()=>{$('#svconly').setAttribute('aria-pressed',onlyCur);$('#svconly').textContent=onlyCur?'On: only spin what we can stream':'Off: spin everything on the wheel'};
+function openSvc(){if(!FAM||!loaded||spinning)return;svcCur=MY.slice();onlyCur=free||!MY.length;showOnly();$('#svcn').innerHTML=SV.map(([c,n])=>'<button class="chip" type="button" data-s="'+c+'" aria-pressed="'+svcCur.includes(c)+'">'+n+'</button>').join('');$('#svcov').hidden=false;$('#svcn .chip').focus()}
+$('#svcb').addEventListener('click',openSvc);
+$('#svconly').addEventListener('click',()=>{onlyCur=!onlyCur;showOnly()});
 $('#svcn').addEventListener('click',e=>{const b=e.target.closest('[data-s]');if(!b)return;const c=b.dataset.s;svcCur=svcCur.includes(c)?svcCur.filter(x=>x!==c):svcCur.concat(c);b.setAttribute('aria-pressed',svcCur.includes(c))});
 $('#svcc').addEventListener('click',()=>{$('#svcov').hidden=true});
 $('#svcov').addEventListener('click',e=>{if(e.target.id==='svcov')$('#svcov').hidden=true});
-$('#svcd').addEventListener('click',()=>{$('#svcov').hidden=true;MY=svcCur.slice();if(svcTog&&MY.length&&!free){free=true;try{localStorage.setItem('mw-free','1')}catch(e){}}rot=0;call({op:'services',svc:MY},'Streaming services saved')});
-$('#freeb').addEventListener('click',()=>{if(spinning)return;if(!free&&!MY.length){openSvc(true);return}free=!free;try{localStorage.setItem('mw-free',free?'1':'0')}catch(e){}rot=0;render()});
+$('#svcd').addEventListener('click',()=>{$('#svcov').hidden=true;const changed=MY.slice().sort().join()!==svcCur.slice().sort().join();MY=svcCur.slice();free=onlyCur&&MY.length>0;try{localStorage.setItem('mw-free',free?'1':'0')}catch(e){}rot=0;
+  if(changed)call({op:'services',svc:MY},'Streaming saved');else{render();st(free?'Spinning only what you can stream':'Spinning everything on the wheel')}});
+
 renderAddW();
 snd();render();fit();
 if(FAM){useFam(FAM);st('Loading picks…');refresh()}else openSetup('new');
