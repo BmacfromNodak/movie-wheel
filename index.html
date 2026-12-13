@@ -22,8 +22,9 @@ header h1{margin:0;font-size:clamp(32px,6vw,52px);color:var(--snow);text-shadow:
 header p{margin:0;color:#ffe6ea;font-weight:700;max-width:46ch}
 @media(max-height:820px){header{padding:10px 16px 10px;border-bottom-width:4px}header h1{font-size:clamp(28px,4.5vw,40px)}header p{font-size:14px}}
 @media(max-height:680px){header p{display:none}}
+@media(max-width:600px){header p{display:none}header{padding:10px 16px}}
 </style>
-<header><div><h1>Christmas movie wheel</h1><p>Everyone adds their picks. Spin once a night. Once it's watched, it comes off the wheel.</p><button class="ghost" id="famb" type="button" style="color:#fff;border-color:#ff9aac;min-height:40px">Family &amp; sharing</button></div></header>
+<header><div><h1>Christmas movie wheel</h1><p>Everyone adds their picks. Spin once a night. Once it's watched, it comes off the wheel.</p></div></header>
 
 <style>
 main{max-width:1680px;margin:0 auto;padding:30px 20px 48px;display:grid;gap:28px}
@@ -77,6 +78,7 @@ main{max-width:1680px;margin:0 auto;padding:30px 20px 48px;display:grid;gap:28px
 <div class="grp" id="fb" role="group" aria-label="Picked by"></div>
 </div><div class="left" id="left"></div><p class="hint" style="margin:-6px 0 0;text-align:center">Time limits leave out end credits.</p>
 <div class="row"><button class="go" id="go">Spin the wheel</button><button class="ghost" id="snd" aria-pressed="true">Sound on</button></div>
+<button id="famb" type="button" style="background:none;border:0;color:var(--mut);text-decoration:underline;font-weight:700;font-size:14px;min-height:36px;padding:0 8px;justify-self:center">Family &amp; sharing</button>
 </div>
 </section>
 
