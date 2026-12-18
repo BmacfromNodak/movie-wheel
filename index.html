@@ -241,7 +241,7 @@ const $=s=>document.querySelector(s);
 const API='https://script.google.com/macros/s/AKfycbyAHRLh-Sc4NeY-bWrk1TXFDHows36UflbJ7xi9Xd2BfsZ-d8tJs3IIzMKamOhwG7Sy/exec';
 let S={movies:[],watched:[]},loaded=false;
 const famFromHash=()=>{const m=location.hash.match(/^#w-([a-z0-9]{6,30})$/);return m?m[1]:''};
-let rigX='';let FAM=famFromHash();if(!FAM){try{FAM=localStorage.getItem('mw-fam')||''}catch(e){}}
+let rigL=[];const rigP=x=>String(x||'').split(',').filter(Boolean);let FAM=famFromHash();if(!FAM){try{FAM=localStorage.getItem('mw-fam')||''}catch(e){}}
 S.movies=S.movies||[];S.watched=S.watched||[];
 let PEOPLE=[];
 const esc=v=>String(v).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
@@ -313,19 +313,21 @@ function spin(){
   try{if(!ac)ac=new (window.AudioContext||window.webkitAudioContext)();if(ac.state==='suspended')ac.resume()}catch(e){ac=null}
   spinning=true;setBusy();
   const P0=pool(),SP=spans(P0),T=Math.PI*2,q=Math.random()*T;let k=SP.findIndex(x=>q<x[1]);if(k<0)k=n-1;
-  let used='';const ri=rigX?P0.findIndex(m=>m.id===rigX):-1;if(ri>-1){k=ri;used=rigX}
+  const pick=L=>{const c=[];P0.forEach((m,i)=>{if(L.includes(m.id))c.push(i)});return c.length?c[Math.floor(Math.random()*c.length)]:-1};
+  let used=null;const ri=pick(rigL);if(ri>-1){k=ri;used=rigL.slice()}
   const aim=i=>SP[i][0]+(SP[i][1]-SP[i][0])*(.2+.6*Math.random());
   const target=aim(k);let delta=((-target-rot)%T+T)%T;
   const from=rot,to=rot+delta+T*(reduce?0:5+Math.floor(Math.random()*3)),dur=reduce?500:6000,t0=performance.now();
   let d=0,e0=0,eNow=0,late=false;
-  if(!used&&FAM)api().then(res=>{if(late||!res||!res.x||(to-from)*(1-eNow)<2*T)return;const j=P0.findIndex(m=>m.id===res.x);if(j<0)return;
-    used=res.x;rigX=res.x;const want=-aim(j);let dd=((want-to)%T+T)%T;if(dd>Math.PI)dd-=T;d=dd;e0=eNow}).catch(()=>{});
+  if(FAM)api().then(res=>{if(late||!res)return;const L=rigP(res.x);if(!L.length||(used&&used.join()===L.join()))return;
+    const j=pick(L);if(j<0||(!reduce&&(to-from)*(1-eNow)<2*T))return;used=L;rigL=L;if(j===k)return;k=j;
+    const want=-aim(j);let dd=((want-to)%T+T)%T;if(dd>Math.PI&&!reduce)dd-=T;d=dd;e0=eNow}).catch(()=>{});
   let last=under();
   const step=now=>{const p=Math.min(1,(now-t0)/dur),e=1-Math.pow(1-p,4);eNow=e;if(p>=1)late=true;
     rot=from+(to-from)*e+(d&&e>e0?d*(e-e0)/(1-e0):0);draw();
     const u=under();if(u!==last){last=u;beep(1200,.04,.12)}
     if(p<1)requestAnimationFrame(step);else{rot=(to+d)%T;spinning=false;setBusy();const m=pool()[under()];
-      if(used&&m&&m.id===used){rigX='';api({op:'unrig',id:used}).catch(()=>{});render()}show(m)}};
+      if(used&&m&&used.includes(m.id)){rigL=[];api({op:'unrig',ids:used}).catch(()=>{});render()}show(m)}};
   requestAnimationFrame(step);
 }
 function setBusy(){const off=spinning||!pool().length;$('#go').disabled=off;$('#hub').disabled=off}
@@ -340,7 +342,7 @@ function render(){
   $('#left').innerHTML=!n?'The wheel is empty. Add some picks.':(pn===n?'<b>'+n+'</b> '+(n===1?'pick':'picks')+' on the wheel':'<b>'+pn+'</b> of '+n+' picks fit tonight')+(noLen?'<br>'+noLen+' with no length set are left out':'');
   const fon=free&&MY.length>0;$('#svcb').setAttribute('aria-pressed',fon);$('#svcb').textContent=fon?'Our services ('+MY.length+')':'Any service';
   $('#nOn').textContent=n?'('+n+')':'';$('#nDone').textContent=S.watched.length?'('+S.watched.length+')':'';
-  $('#on').innerHTML=n?S.movies.map(m=>{const pi=P.indexOf(m);return '<li><span class="dot'+(rigOn&&m.id===rigX?' rg':'')+'" data-rig="'+esc(m.id)+'" style="background:'+(pi>-1?colOf(pi,pn)[0]:'transparent;border:2px solid var(--line)')+'"></span><div class="t">'+esc(m.t)+'<span>'+esc([backers(m).join(', '),m.k==='t'?'Show':m.k==='m'?'Movie':'',fmt(m.len),svc(m).length?'On '+svcTxt(svc(m)):''].filter(Boolean).join(' · '))+(backers(m).length>1?' <b style="color:var(--gold)">'+backers(m).length+' votes</b>':'')+'</span>'+(m.by?'<button class="sm ghost" style="margin-top:4px;min-height:36px" data-v="'+esc(m.id)+'">Me too</button> <button class="sm ghost" style="margin-top:4px;min-height:36px" data-wh="'+esc(m.id)+'">Where?</button>':'<button class="sm ghost" style="margin-top:4px;min-height:36px" data-n="'+esc(m.id)+'">Who added this?</button>')+'</div><button class="sm ok" data-w="'+esc(m.id)+'">Watched</button><button class="sm x" data-r="'+esc(m.id)+'" aria-label="Remove '+esc(m.t)+' from the wheel">Remove</button></li>'}).join(''):'<li><p class="empty">Nothing here yet.</p></li>';
+  $('#on').innerHTML=n?S.movies.map(m=>{const pi=P.indexOf(m);return '<li><span class="dot'+(rigOn&&rigL.includes(m.id)?' rg':'')+'" data-rig="'+esc(m.id)+'" style="background:'+(pi>-1?colOf(pi,pn)[0]:'transparent;border:2px solid var(--line)')+'"></span><div class="t">'+esc(m.t)+'<span>'+esc([backers(m).join(', '),m.k==='t'?'Show':m.k==='m'?'Movie':'',fmt(m.len),svc(m).length?'On '+svcTxt(svc(m)):''].filter(Boolean).join(' · '))+(backers(m).length>1?' <b style="color:var(--gold)">'+backers(m).length+' votes</b>':'')+'</span>'+(m.by?'<button class="sm ghost" style="margin-top:4px;min-height:36px" data-v="'+esc(m.id)+'">Me too</button> <button class="sm ghost" style="margin-top:4px;min-height:36px" data-wh="'+esc(m.id)+'">Where?</button>':'<button class="sm ghost" style="margin-top:4px;min-height:36px" data-n="'+esc(m.id)+'">Who added this?</button>')+'</div><button class="sm ok" data-w="'+esc(m.id)+'">Watched</button><button class="sm x" data-r="'+esc(m.id)+'" aria-label="Remove '+esc(m.t)+' from the wheel">Remove</button></li>'}).join(''):'<li><p class="empty">Nothing here yet.</p></li>';
   $('#done').innerHTML=S.watched.length?S.watched.slice().reverse().map(m=>'<li class="done"><div class="t">'+esc(m.t)+'<span>'+esc([backers(m).join(', '),m.d].filter(Boolean).join(' · '))+'</span></div><button class="sm ghost" data-b="'+esc(m.id)+'">Put back</button></li>').join(''):'<li><p class="empty">Nothing watched yet.</p></li>';
   $('#fb').innerHTML='<b>Picked by</b><button class="chip" data-b="" aria-pressed="'+!fb.length+'">Everyone</button>'+knownNames().map(p=>'<button class="chip" data-b="'+esc(p)+'" aria-pressed="'+fb.includes(p)+'">'+esc(p)+'</button>').join('');
   $('#whoc').innerHTML=PEOPLE.map(p=>'<button class="chip" type="button" data-p="'+esc(p)+'" aria-pressed="'+(p===who)+'">'+esc(p)+'</button>').join('');
@@ -442,8 +444,8 @@ $('#addf').addEventListener('submit',e=>{
   if(!added&&!voted){st('Nothing new to add.');return}
   $('#titles').value='';$('#len').value='';addW=[];renderAddW();call({op:'add',by,items:sent},[added?'Added '+added+(added===1?' pick':' picks'):'',voted?voted+(voted===1?' vote':' votes')+' for picks already on the wheel':''].filter(Boolean).join(', '));
 });
-$('#on').addEventListener('click',e=>{const d=e.target.closest('.dot[data-rig]');if(d&&rigOn&&!spinning){rigX=rigX===d.dataset.rig?'':d.dataset.rig;beep(rigX?660:330,.08,.08);render();
-    busy++;api({op:'rig',id:rigX}).then(res=>{busy--;if(!busy&&!spinning&&setS(res))render()}).catch(()=>{busy--});return}
+$('#on').addEventListener('click',e=>{const d=e.target.closest('.dot[data-rig]');if(d&&rigOn&&!spinning){const id=d.dataset.rig,on=!rigL.includes(id);rigL=on?rigL.concat(id):rigL.filter(x=>x!==id);beep(on?660:330,.08,.08);render();
+    busy++;api({op:'rig',ids:rigL}).then(res=>{busy--;if(!busy&&!spinning&&setS(res))render()}).catch(()=>{busy--});return}
   const b=e.target.closest('button');if(!b||spinning)return;
   if(b.dataset.w)watch(b.dataset.w);
   if(b.dataset.n){const m=S.movies.find(x=>x.id===b.dataset.n);if(m)openAsk({assign:m.id,t:m.t})}
@@ -477,7 +479,7 @@ $('#flc').addEventListener('blur',render);
 
 for(const m of S.movies.concat(S.watched)){if(!m.k){const f=FAV.find(x=>x[0].toLowerCase()===m.t.toLowerCase());m.k=f?f[2]:'m';if(!m.len&&f)m.len=f[4]}}
 function setS(res){if(!res||res.error==='nofamily'){try{localStorage.removeItem('mw-fam')}catch(e){}FAM='';openSetup('new',"That wheel link doesn't work. Start a new wheel for your family below.");return false}
-  if(res.error)return false;S={movies:res.movies||[],watched:res.watched||[]};rigX=res.x||'';PEOPLE=res.names||[];MY=Array.isArray(res.svc)?res.svc.filter(c=>SVN[c]):[];
+  if(res.error)return false;S={movies:res.movies||[],watched:res.watched||[]};rigL=rigP(res.x);PEOPLE=res.names||[];MY=Array.isArray(res.svc)?res.svc.filter(c=>SVN[c]):[];
   if(!PEOPLE.includes(who)){who='';try{const w=localStorage.getItem('mw-who-'+FAM);if(PEOPLE.includes(w))who=w}catch(e){}}return true}
 $('#whoc').addEventListener('click',e=>{const b=e.target.closest('[data-p]');if(b)try{localStorage.setItem('mw-who-'+FAM,b.dataset.p)}catch(x){}});
 const shareLink=()=>location.origin+location.pathname+'#w-'+FAM;
