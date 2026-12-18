@@ -97,6 +97,9 @@ ul{list-style:none;margin:0;padding:0}
 li{display:flex;flex-wrap:wrap;align-items:center;gap:8px 10px;padding:8px 0;border-top:1px solid var(--line)}
 li:first-child{border-top:0}
 .dot{flex:none;width:14px;height:14px;border-radius:50%}
+body.rig .dot{cursor:pointer}
+body.rig.flash .dot{box-shadow:0 0 0 3px var(--gold);transition:box-shadow .3s}
+.dot.rg{box-shadow:0 0 0 2px rgba(255,255,255,.55)}
 .t{flex:1 1 190px;font-weight:700;overflow-wrap:break-word}
 li .t~button:first-of-type,li .t~.tag{margin-left:auto}
 .t span{display:block;font-weight:400;font-size:14px;color:var(--mut)}
@@ -310,6 +313,7 @@ function spin(){
   try{if(!ac)ac=new (window.AudioContext||window.webkitAudioContext)();if(ac.state==='suspended')ac.resume()}catch(e){ac=null}
   spinning=true;setBusy();
   const SP=spans(pool()),q=Math.random()*Math.PI*2;let k=SP.findIndex(x=>q<x[1]);if(k<0)k=n-1;
+  if(rigId){const ri=pool().findIndex(m=>m.id===rigId);if(ri>-1)k=ri;rigId='';render()}
   const target=SP[k][0]+(SP[k][1]-SP[k][0])*(.2+.6*Math.random());
   const T=Math.PI*2;let delta=((-target-rot)%T+T)%T;
   const from=rot,to=rot+delta+T*(reduce?0:5+Math.floor(Math.random()*3)),dur=reduce?500:6000,t0=performance.now();
@@ -331,7 +335,7 @@ function render(){
   $('#left').innerHTML=!n?'The wheel is empty. Add some picks.':(pn===n?'<b>'+n+'</b> '+(n===1?'pick':'picks')+' on the wheel':'<b>'+pn+'</b> of '+n+' picks fit tonight')+(noLen?'<br>'+noLen+' with no length set are left out':'');
   const fon=free&&MY.length>0;$('#svcb').setAttribute('aria-pressed',fon);$('#svcb').textContent=fon?'Our services ('+MY.length+')':'Any service';
   $('#nOn').textContent=n?'('+n+')':'';$('#nDone').textContent=S.watched.length?'('+S.watched.length+')':'';
-  $('#on').innerHTML=n?S.movies.map(m=>{const pi=P.indexOf(m);return '<li><span class="dot" style="background:'+(pi>-1?colOf(pi,pn)[0]:'transparent;border:2px solid var(--line)')+'"></span><div class="t">'+esc(m.t)+'<span>'+esc([backers(m).join(', '),m.k==='t'?'Show':m.k==='m'?'Movie':'',fmt(m.len),svc(m).length?'On '+svcTxt(svc(m)):''].filter(Boolean).join(' · '))+(backers(m).length>1?' <b style="color:var(--gold)">'+backers(m).length+' votes</b>':'')+'</span>'+(m.by?'<button class="sm ghost" style="margin-top:4px;min-height:36px" data-v="'+esc(m.id)+'">Me too</button> <button class="sm ghost" style="margin-top:4px;min-height:36px" data-wh="'+esc(m.id)+'">Where?</button>':'<button class="sm ghost" style="margin-top:4px;min-height:36px" data-n="'+esc(m.id)+'">Who added this?</button>')+'</div><button class="sm ok" data-w="'+esc(m.id)+'">Watched</button><button class="sm x" data-r="'+esc(m.id)+'" aria-label="Remove '+esc(m.t)+' from the wheel">Remove</button></li>'}).join(''):'<li><p class="empty">Nothing here yet.</p></li>';
+  $('#on').innerHTML=n?S.movies.map(m=>{const pi=P.indexOf(m);return '<li><span class="dot'+(m.id===rigId?' rg':'')+'" data-rig="'+esc(m.id)+'" style="background:'+(pi>-1?colOf(pi,pn)[0]:'transparent;border:2px solid var(--line)')+'"></span><div class="t">'+esc(m.t)+'<span>'+esc([backers(m).join(', '),m.k==='t'?'Show':m.k==='m'?'Movie':'',fmt(m.len),svc(m).length?'On '+svcTxt(svc(m)):''].filter(Boolean).join(' · '))+(backers(m).length>1?' <b style="color:var(--gold)">'+backers(m).length+' votes</b>':'')+'</span>'+(m.by?'<button class="sm ghost" style="margin-top:4px;min-height:36px" data-v="'+esc(m.id)+'">Me too</button> <button class="sm ghost" style="margin-top:4px;min-height:36px" data-wh="'+esc(m.id)+'">Where?</button>':'<button class="sm ghost" style="margin-top:4px;min-height:36px" data-n="'+esc(m.id)+'">Who added this?</button>')+'</div><button class="sm ok" data-w="'+esc(m.id)+'">Watched</button><button class="sm x" data-r="'+esc(m.id)+'" aria-label="Remove '+esc(m.t)+' from the wheel">Remove</button></li>'}).join(''):'<li><p class="empty">Nothing here yet.</p></li>';
   $('#done').innerHTML=S.watched.length?S.watched.slice().reverse().map(m=>'<li class="done"><div class="t">'+esc(m.t)+'<span>'+esc([backers(m).join(', '),m.d].filter(Boolean).join(' · '))+'</span></div><button class="sm ghost" data-b="'+esc(m.id)+'">Put back</button></li>').join(''):'<li><p class="empty">Nothing watched yet.</p></li>';
   $('#fb').innerHTML='<b>Picked by</b><button class="chip" data-b="" aria-pressed="'+!fb.length+'">Everyone</button>'+knownNames().map(p=>'<button class="chip" data-b="'+esc(p)+'" aria-pressed="'+fb.includes(p)+'">'+esc(p)+'</button>').join('');
   $('#whoc').innerHTML=PEOPLE.map(p=>'<button class="chip" type="button" data-p="'+esc(p)+'" aria-pressed="'+(p===who)+'">'+esc(p)+'</button>').join('');
@@ -433,7 +437,8 @@ $('#addf').addEventListener('submit',e=>{
   if(!added&&!voted){st('Nothing new to add.');return}
   $('#titles').value='';$('#len').value='';addW=[];renderAddW();call({op:'add',by,items:sent},[added?'Added '+added+(added===1?' pick':' picks'):'',voted?voted+(voted===1?' vote':' votes')+' for picks already on the wheel':''].filter(Boolean).join(', '));
 });
-$('#on').addEventListener('click',e=>{const b=e.target.closest('button');if(!b||spinning)return;
+$('#on').addEventListener('click',e=>{const d=e.target.closest('.dot[data-rig]');if(d&&rigOn&&!spinning){rigId=rigId===d.dataset.rig?'':d.dataset.rig;beep(rigId?660:330,.08,.08);render();return}
+  const b=e.target.closest('button');if(!b||spinning)return;
   if(b.dataset.w)watch(b.dataset.w);
   if(b.dataset.n){const m=S.movies.find(x=>x.id===b.dataset.n);if(m)openAsk({assign:m.id,t:m.t})}
   if(b.dataset.wh)openWhere(b.dataset.wh);
@@ -446,6 +451,13 @@ $('#rw').addEventListener('click',()=>{const m=picked;hide();if(m)watch(m.id)});
 $('#ra').addEventListener('click',()=>{hide();spin()});
 $('#rc').addEventListener('click',hide);
 $('#ov').addEventListener('click',e=>{if(e.target.id==='ov')hide()});
+let rigOn=false,rigId='',kon=0;const KON=['ArrowUp','ArrowUp','ArrowDown','ArrowDown','ArrowLeft','ArrowRight','ArrowLeft','ArrowRight','b','a'];
+document.addEventListener('keydown',e=>{const t=e.target;if(t&&(t.tagName==='INPUT'||t.tagName==='TEXTAREA'||t.isContentEditable))return;
+  const key=e.key.length===1?e.key.toLowerCase():e.key;kon=key===KON[kon]?kon+1:(key===KON[0]?1:0);
+  if(kon===KON.length){kon=0;rigOn=!rigOn;if(!rigOn)rigId='';document.body.classList.toggle('rig',rigOn);
+    try{if(!ac)ac=new (window.AudioContext||window.webkitAudioContext)();if(ac.state==='suspended')ac.resume()}catch(x){}
+    (rigOn?[523,659,784,1047]:[784,523]).forEach((f,i)=>setTimeout(()=>beep(f,.15,.1),i*90));
+    if(rigOn){document.body.classList.add('flash');setTimeout(()=>document.body.classList.remove('flash'),900)}render()}});
 document.addEventListener('keydown',e=>{if(e.key!=='Escape')return;if(!$('#ov').hidden)hide();if(!$('#askov').hidden){$('#askov').hidden=true;askFor=null}if(!$('#wov').hidden){$('#wov').hidden=true;wFor=null}});
 
 const setF=(g,v)=>{if(spinning)return;if(g==='k')fk=v;else fl=+v;try{localStorage.setItem('mw-f'+g,v)}catch(e){}rot=0;render()};
